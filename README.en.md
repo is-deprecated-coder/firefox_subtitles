@@ -3,7 +3,6 @@
 [한국어](README.md) | English
 
 Shows SMI and SRT subtitle files from your own computer on top of web video.
-Spec (Korean): https://claude.ai/artifact/K54yReXHxbYAdhj1fNruDf
 
 The panel is available in English and Korean.
 
@@ -59,3 +58,13 @@ Not covered by the automated checks, so verify by hand:
 - [ ] Subtitles match the video on YouTube
 - [ ] Subtitles and the panel show in fullscreen (YouTube and other sites you use)
 - [ ] Subtitles are hidden during YouTube ads
+
+## Never commit subtitle files
+
+Subtitle and video files are copyrighted works and must not be committed. After cloning, enable the blocking hooks once:
+
+    git config core.hooksPath .githooks
+
+## License
+
+[MIT](LICENSE)

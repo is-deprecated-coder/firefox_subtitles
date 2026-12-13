@@ -3,7 +3,6 @@
 한국어 | [English](README.en.md)
 
 내 컴퓨터의 SMI·SRT 자막을 웹 영상 위에 함께 보여준다.
-정의서: https://claude.ai/artifact/K54yReXHxbYAdhj1fNruDf
 
 ## 절대 규칙
 
@@ -57,3 +56,13 @@ PIP(화면 속 화면) 창에는 자막이 나오지 않는다. 전체화면에�
 - [ ] YouTube에서 자막이 영상과 맞는다
 - [ ] 전체화면에서 자막과 패널이 보인다 (YouTube, 그 밖에 쓰는 사이트)
 - [ ] YouTube 광고 중에는 자막이 숨는다
+
+## 자막 파일은 저장소에 올리지 않는다
+
+자막·영상 파일은 저작물이므로 커밋하지 않는다. 저장소를 새로 받으면 차단 훅을 한 번 켠다.
+
+    git config core.hooksPath .githooks
+
+## 라이선스
+
+[MIT](LICENSE)

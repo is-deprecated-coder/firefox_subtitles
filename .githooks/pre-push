@@ -1,0 +1,15 @@
+#!/bin/sh
+# 올리려는 커밋 어디에든 자막·영상 파일이 있으면 푸시를 막는다.
+blocked='\.(srt|smi|sami|ass|ssa|vtt|sub|idx|sup|ttml|dfxp|sbv|mp4|mkv|webm|avi|mov|zip|7z|rar|xpi)"?$'
+status=0
+while read -r _ local_sha _ _; do
+  case $local_sha in *[!0]*) ;; *) continue ;; esac # 삭제 푸시
+  files=$(git -c core.quotepath=false log -m --format= --name-only --diff-filter=ACMR "$local_sha" --not --remotes) || exit 1
+  found=$(printf '%s\n' "$files" | grep -iE "$blocked" | sort -u)
+  if [ -n "$found" ]; then
+    echo "푸시 차단: 자막·영상·압축 파일은 올리지 않습니다." >&2
+    echo "$found" >&2
+    status=1
+  fi
+done
+exit $status

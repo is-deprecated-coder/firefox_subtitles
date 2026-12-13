@@ -1,0 +1,8 @@
+#!/bin/sh
+# 자막·영상 파일이 커밋에 들어가지 않게 막는다. git add -f 로 넣어도 걸린다.
+blocked='\.(srt|smi|sami|ass|ssa|vtt|sub|idx|sup|ttml|dfxp|sbv|mp4|mkv|webm|avi|mov|zip|7z|rar|xpi)"?$'
+found=$(git -c core.quotepath=false diff --cached --name-only --diff-filter=ACMR | grep -iE "$blocked")
+[ -z "$found" ] && exit 0
+echo "커밋 차단: 자막·영상·압축 파일은 올리지 않습니다." >&2
+echo "$found" >&2
+exit 1

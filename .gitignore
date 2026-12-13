@@ -1,15 +1,28 @@
-# 자막·영상 파일은 저작물이라 올리지 않는다
-*.srt
-*.smi
-*.sami
-*.mp4
-*.mkv
-*.webm
+# 자막·영상 파일은 저작물이라 올리지 않는다 (대소문자 구분 없이)
+*.[sS][rR][tT]
+*.[sS][mM][iI]
+*.[sS][aA][mM][iI]
+*.[aA][sS][sS]
+*.[sS][sS][aA]
+*.[vV][tT][tT]
+*.[sS][uU][bB]
+*.[iI][dD][xX]
+*.[sS][uU][pP]
+*.[tT][tT][mM][lL]
+*.[dD][fF][xX][pP]
+*.[sS][bB][vV]
+*.[mM][pP]4
+*.[mM][kK][vV]
+*.[wW][eE][bB][mM]
+*.[aA][vV][iI]
+*.[mM][oO][vV]
 
-# 빌드 결과물, 서명된 확장
+# 압축 파일에 자막이 섞일 수 있다. 빌드 결과물과 서명된 확장도 올리지 않는다.
 dist/
-*.xpi
 *.zip
+*.7z
+*.rar
+*.xpi
 
 # macOS
 .DS_Store
