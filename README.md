@@ -1,5 +1,7 @@
 # 내 자막 겹쳐보기 (Firefox 확장, 2단계)
 
+한국어 | [English](README.en.md)
+
 내 컴퓨터의 SMI·SRT 자막을 웹 영상 위에 함께 보여준다.
 정의서: https://claude.ai/artifact/K54yReXHxbYAdhj1fNruDf
 
