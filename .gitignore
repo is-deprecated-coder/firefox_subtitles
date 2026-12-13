@@ -1,0 +1,15 @@
+# 자막·영상 파일은 저작물이라 올리지 않는다
+*.srt
+*.smi
+*.sami
+*.mp4
+*.mkv
+*.webm
+
+# 빌드 결과물, 서명된 확장
+dist/
+*.xpi
+*.zip
+
+# macOS
+.DS_Store
