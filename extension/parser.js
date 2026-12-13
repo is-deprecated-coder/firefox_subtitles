@@ -120,21 +120,28 @@
       return english >= lines.length * 0.25 ? "English" : name;
     };
 
+    // 언어 이름이 아닌 설명은 패널의 언어로 보여줄 수 있게 키를 함께 넘긴다.
+    const keys = { latin: "latin", ru: "cyrillic", ar: "arabic" };
+    const named = (script) => {
+      const name = label(script);
+      return name === script[1] && keys[script[0]] ? { label: name, labelKey: keys[script[0]] } : { label: name };
+    };
+
     if (found.length < 2) {
       const main = SCRIPTS.slice().sort((a, b) => cuesWith(b[0]) - cuesWith(a[0]))[0];
-      return [{ id: "srt", label: cuesWith(main[0]) ? label(main) : "SRT", cues }];
+      return [{ id: "srt", ...(cuesWith(main[0]) ? named(main) : { label: "SRT" }), cues }];
     }
 
     const tracks = found.map((script) => ({
       id: script[0],
-      label: label(script),
+      ...named(script),
       cues: tagged.flatMap(({ cue, scripts }) => {
         // 글자가 없는 자막(♪ 등)은 모든 언어에 남긴다.
         const lines = scripts.some(Boolean) ? cue.lines.filter((_, i) => scripts[i] === script[0]) : cue.lines;
         return lines.length ? [{ start: cue.start, end: cue.end, lines }] : [];
       }),
     }));
-    return [{ id: "all", label: "전체 (원본 그대로)", cues }, ...tracks];
+    return [{ id: "all", label: "전체 (원본 그대로)", labelKey: "all", cues }, ...tracks];
   }
 
   function parseSRT(text) {

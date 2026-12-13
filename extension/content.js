@@ -4,6 +4,7 @@
 (function () {
   "use strict";
   const Parser = globalThis.SubtitleParser;
+  const I18n = globalThis.SubtitleI18n;
 
   const MAX_ON = 3; // 동시에 띄울 수 있는 수
   const DEFAULT_ON = 2;
@@ -20,6 +21,30 @@
   };
   let ui = null;
   let frame = 0;
+
+  // ---------- 언어 ----------
+  let lang = I18n.pick(null, browser.i18n.getUILanguage());
+  const t = (key, ...args) => I18n.translate(lang, key, ...args);
+  const translated = []; // 언어를 바꾸면 다시 실행해 문구를 갈아 끼운다.
+  function localize(update) {
+    translated.push(update);
+    update();
+  }
+  const text = (node, prop, key, ...args) => {
+    localize(() => (node[prop] = t(key, ...args)));
+    return node;
+  };
+  let message = () => "";
+
+  function setLanguage(next) {
+    lang = I18n.pick(next, browser.i18n.getUILanguage());
+    if (!ui) return;
+    for (const update of translated) update();
+    renderPanel();
+    say(message);
+  }
+  // 다른 탭이나 프레임에서 고른 언어도 따른다.
+  browser.storage.onChanged.addListener((changes) => changes.language && setLanguage(changes.language.newValue));
 
   // ---------- 영상 찾기 ----------
   function allVideos(node, out = []) {
@@ -79,7 +104,10 @@
       text-overflow: ellipsis; background: transparent; }
     .item.selected .name { border-color: #ffd166; }
     .settings { margin-top: 10px; border-top: 1px solid #444; }
-    .status { margin-top: 8px; color: #aaa; font-size: 12px; white-space: pre-line; word-break: break-all; }
+    .status { margin-top: 8px; color: #aaa; font-size: 12px; white-space: pre-line; overflow-wrap: anywhere; }
+    .panel:lang(en) { width: 340px; }
+    .panel:lang(en) .row > span.label { width: 72px; }
+    .head select { flex: none; margin: 0 6px 0 auto; font-weight: 400; }
     .value { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
     .grow { flex: 1; min-width: 0; }
     input[type=color] { width: 32px; height: 22px; padding: 0; border: 0; background: none; }
@@ -93,12 +121,12 @@
     return node;
   }
 
-  function button(text, onClick, title = "") {
-    return el("button", { type: "button", textContent: text, title, onclick: onClick });
+  function button(label, onClick, title = "") {
+    return el("button", { type: "button", textContent: label, title, onclick: onClick });
   }
 
-  function row(label, ...children) {
-    return el("div", { className: "row" }, el("span", { className: "label", textContent: label }), ...children);
+  function row(key, ...children) {
+    return el("div", { className: "row" }, text(el("span", { className: "label" }), "textContent", key), ...children);
   }
 
   function buildUI() {
@@ -126,9 +154,7 @@
     // 선택한 자막의 설정
     const offset = el("span", { className: "value offset grow" });
     const place = el("select", { className: "place" });
-    for (const [value, label] of [["bottom", "아래"], ["top", "위"], ["free", "직접 옮긴 위치"]]) {
-      place.append(new Option(label, value));
-    }
+    for (const value of ["bottom", "top", "free"]) place.append(text(new Option("", value), "textContent", value));
     place.onchange = () => edit((s) => (s.place = place.value));
     const size = el("span", { className: "value size" });
     const color = el("input", { type: "color", className: "color" });
@@ -138,39 +164,44 @@
     const bg = el("input", { type: "range", className: "bg grow", min: 0, max: 100, step: 10 });
     bg.oninput = () => edit((s) => (s.bg = bg.value / 100));
     const encoding = el("select", { className: "encoding" });
-    for (const [value, label] of [
-      ["auto", "자동"], ["utf-8", "UTF-8"], ["euc-kr", "한국어 (CP949)"], ["utf-16le", "UTF-16"],
-      ["shift_jis", "일본어 (Shift_JIS)"], ["gb18030", "중국어 간체 (GB18030)"], ["big5", "중국어 번체 (Big5)"],
-    ]) encoding.append(new Option(label, value));
+    for (const [value, key, label] of [
+      ["auto", "auto"], ["utf-8", null, "UTF-8"], ["euc-kr", "korean"], ["utf-16le", null, "UTF-16"],
+      ["shift_jis", "japanese"], ["gb18030", "chineseSimplified"], ["big5", "chineseTraditional"],
+    ]) {
+      const option = new Option(label || "", value);
+      encoding.append(key ? text(option, "textContent", key) : option);
+    }
     encoding.onchange = () => state.selected && reload(state.selected.file, encoding.value);
 
     const shift = (ms) => edit((s) => (s.offsetMs += ms));
     const resize = (d) => edit((s) => (s.size = Math.min(2.5, Math.max(0.5, +(s.size + d).toFixed(1)))));
 
+    // 버튼의 설명(title)도 고른 언어를 따른다.
+    const tip = (node, key, ...args) => text(node, "title", key, ...args);
     const settings = el(
       "div",
       { className: "settings" },
       row(
-        "싱크",
-        button("−0.5", () => shift(-500), "자막을 0.5초 당기기"),
-        button("−0.1", () => shift(-100), "자막을 0.1초 당기기"),
+        "sync",
+        tip(button("−0.5", () => shift(-500)), "earlier", 0.5),
+        tip(button("−0.1", () => shift(-100)), "earlier", 0.1),
         offset,
-        button("+0.1", () => shift(100), "자막을 0.1초 늦추기"),
-        button("+0.5", () => shift(500), "자막을 0.5초 늦추기"),
-        button("0", () => edit((s) => (s.offsetMs = 0)), "싱크 초기화")
+        tip(button("+0.1", () => shift(100)), "later", 0.1),
+        tip(button("+0.5", () => shift(500)), "later", 0.5),
+        tip(button("0", () => edit((s) => (s.offsetMs = 0))), "resetSync")
       ),
-      row("위치", place, button("위치 초기화", () => edit((s) => (s.place = "bottom")))),
+      row("position", place, text(button("", () => edit((s) => (s.place = "bottom"))), "textContent", "resetPosition")),
       row(
-        "크기",
-        button("−", () => resize(-0.1), "글자 작게"),
+        "size",
+        tip(button("−", () => resize(-0.1)), "smaller"),
         size,
-        button("+", () => resize(0.1), "글자 크게"),
+        tip(button("+", () => resize(0.1)), "larger"),
         el("span", { className: "grow" }),
         color,
-        el("label", {}, outline, " 외곽선")
+        el("label", {}, outline, " ", text(el("span"), "textContent", "outline"))
       ),
-      row("배경", bg),
-      row("인코딩", encoding)
+      row("background", bg),
+      row("encoding", encoding)
     );
 
     const visible = el("input", { type: "checkbox", className: "visible", checked: true });
@@ -178,17 +209,30 @@
     const status = el("div", { className: "status message" });
     const clock = el("div", { className: "status clock" });
 
+    const language = el("select", { className: "language" }, new Option("한국어", "ko"), new Option("English", "en"));
+    tip(language, "language");
+    localize(() => (language.value = lang));
+    language.onchange = () => {
+      setLanguage(language.value);
+      browser.storage.local.set({ language: language.value });
+    };
+
     const panel = el(
       "div",
       { className: "panel", hidden: true },
-      el("div", { className: "head" }, "내 자막", button("✕", () => (panel.hidden = true), "패널 닫기 (자막은 유지)")),
-      el("div", { className: "row" }, button("자막 파일 열기 (SRT·SMI)", () => input.click()), input),
+      el("div", { className: "head" },
+        text(el("span"), "textContent", "title"),
+        language,
+        tip(button("✕", () => (panel.hidden = true)), "close")
+      ),
+      el("div", { className: "row" }, text(button("", () => input.click()), "textContent", "open"), input),
       list,
       settings,
-      el("div", { className: "row" }, el("label", {}, visible, " 자막 표시")),
+      el("div", { className: "row" }, el("label", {}, visible, " ", text(el("span"), "textContent", "showSubtitles"))),
       status,
       clock
     );
+    localize(() => (panel.lang = lang));
 
     // 패널에서 누른 키가 사이트 플레이어 단축키로 가지 않게 한다.
     for (const type of ["keydown", "keyup", "keypress", "click", "dblclick"]) {
@@ -214,28 +258,32 @@
 
   // ---------- 패널 ----------
   const countOn = () => state.subs.filter((s) => s.on).length;
-  const say = (text) => (ui.status.textContent = text);
+  // 언어를 바꿔도 다시 만들 수 있게 문구를 함수로 받는다.
+  const say = (make) => {
+    message = make;
+    ui.status.textContent = make();
+  };
 
   function renderPanel() {
     ui.list.replaceChildren(
       ...state.subs.map((sub, i) => {
-        const on = el("input", { type: "checkbox", checked: sub.on, title: "화면에 표시" });
+        const on = el("input", { type: "checkbox", checked: sub.on, title: t("onScreen") });
         on.onchange = () => setOn(sub, on.checked);
-        const label = `${sub.label} · ${sub.file.name}`;
+        const label = `${sub.labelKey ? t(sub.labelKey) : sub.label} · ${sub.file.name}`;
         const name = button(label, () => {
           state.selected = sub;
           renderPanel();
-        }, `${label} (${sub.cues.length}줄)`);
+        }, `${label} (${t("lines", sub.cues.length)})`);
         name.className = "name";
-        const up = button("▲", () => move(i, -1), "위로");
-        const down = button("▼", () => move(i, 1), "아래로");
+        const up = button("▲", () => move(i, -1), t("moveUp"));
+        const down = button("▼", () => move(i, 1), t("moveDown"));
         up.disabled = i === 0;
         down.disabled = i === state.subs.length - 1;
         return el(
           "div",
           { className: "item" + (sub === state.selected ? " selected" : "") },
           on, name, up, down,
-          button("✕", () => removeFile(sub.file), "이 파일 닫기")
+          button("✕", () => removeFile(sub.file), t("closeFile"))
         );
       })
     );
@@ -243,7 +291,7 @@
     ui.settings.hidden = !s;
     if (!s) return;
     const sec = s.offsetMs / 1000;
-    ui.offset.textContent = (sec > 0 ? "+" : "") + sec.toFixed(1) + "초";
+    ui.offset.textContent = t("seconds", (sec > 0 ? "+" : "") + sec.toFixed(1));
     ui.place.value = s.place;
     ui.size.textContent = Math.round(s.size * 100) + "%";
     ui.color.value = s.color || COLORS[0];
@@ -262,7 +310,7 @@
 
   function setOn(sub, on) {
     if (on && countOn() >= MAX_ON) {
-      say(`동시에 ${MAX_ON}개까지만 표시합니다. 다른 자막을 먼저 꺼 주세요.`);
+      say(() => t("tooMany", MAX_ON));
     } else {
       turn(sub, on);
       if (on) state.selected = sub;
@@ -290,12 +338,12 @@
   async function openFiles(files) {
     const messages = [];
     for (const f of files) {
-      if (!/\.(srt|smi|sami)$/i.test(f.name)) messages.push(`${f.name}: SRT 또는 SMI 파일만 열 수 있습니다.`);
-      else if (f.size > 10 * 1024 * 1024) messages.push(`${f.name}: 10MB가 넘는 파일은 열지 않습니다.`);
+      if (!/\.(srt|smi|sami)$/i.test(f.name)) messages.push(() => t("wrongType", f.name));
+      else if (f.size > 10 * 1024 * 1024) messages.push(() => t("tooBig", f.name));
       else messages.push(addFile({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()), encoding: "auto" }));
     }
-    if (!state.video) messages.push("이 페이지에서 영상을 찾지 못했습니다.");
-    say(messages.join("\n"));
+    if (!state.video) messages.push(() => t("noVideo"));
+    say(() => messages.map((make) => make()).join("\n"));
   }
 
   function parseFile(file) {
@@ -308,17 +356,20 @@
 
   function makeSub(file, track) {
     return {
-      file, trackId: track.id, label: track.label, cues: track.cues, lookup: Parser.createLookup(track.cues),
+      file, trackId: track.id, label: track.label, labelKey: track.labelKey, cues: track.cues, lookup: Parser.createLookup(track.cues),
       on: false, offsetMs: 0, place: "bottom", x: 0.5, y: PLACE_Y.bottom,
       size: 1, color: null, outline: true, bg: 0, node: null, shownKey: null,
     };
   }
 
   function describe(file, tracks) {
-    const lines = [file.name, `인코딩: ${file.usedEncoding}`];
-    if (file.skipped) lines.push(`읽지 못한 줄: ${file.skipped}`);
-    if (!tracks.length) lines.push("자막을 찾지 못했습니다. 다른 인코딩의 파일인지 확인해 주세요.");
-    return lines.join("\n");
+    const { name, usedEncoding, skipped } = file;
+    return () => {
+      const lines = [name, t("encodingUsed", usedEncoding)];
+      if (skipped) lines.push(t("skipped", skipped));
+      if (!tracks.length) lines.push(t("noCues"));
+      return lines.join("\n");
+    };
   }
 
   function addFile(file) {
@@ -352,7 +403,7 @@
     const fresh = tracks.map((t) => {
       const sub = makeSub(file, t);
       const before = old.find((s) => s.trackId === t.id);
-      return before ? Object.assign(before, { label: sub.label, cues: sub.cues, lookup: sub.lookup }) : sub;
+      return before ? Object.assign(before, { label: sub.label, labelKey: sub.labelKey, cues: sub.cues, lookup: sub.lookup }) : sub;
     });
     const wasOn = old.some((s) => s.on);
     const at = state.subs.indexOf(old[0]);
@@ -377,13 +428,13 @@
     relayout();
   }
 
-  function unload(message) {
+  function unload(reason) {
     state.files = [];
     state.subs = [];
     state.selected = null;
     renderPanel();
     relayout();
-    say(message);
+    say(reason);
   }
 
   // ---------- 자막 배치 ----------
@@ -503,17 +554,17 @@
   // 자막이 안 보일 때 이유를 알 수 있게, 영상 시각과 선택한 자막의 다음 시각(영상 기준)을 보여준다.
   function updateClock(video) {
     const sub = state.selected;
-    let text = "";
+    let info = "";
     if (video && sub) {
       const now = video.currentTime * 1000;
       const next = sub.cues.find((c) => c.start + sub.offsetMs > now);
-      text = `영상 ${formatTime(now)} · ` + (next ? `다음 자막 ${formatTime(next.start + sub.offsetMs)}` : "남은 자막 없음");
+      info = next ? t("clockNext", formatTime(now), formatTime(next.start + sub.offsetMs)) : t("clockDone", formatTime(now));
       // 긴 영상에 줄 수가 아주 적으면 대개 외국어 대사만 담은 자막이다.
       if (video.duration > 1800 && sub.cues.length < video.duration / 30) {
-        text += `\n선택한 자막이 ${sub.cues.length}줄뿐입니다. 일부 장면만 담은 자막일 수 있습니다.`;
+        info += "\n" + t("sparse", sub.cues.length);
       }
     }
-    if (ui.clock.textContent !== text) ui.clock.textContent = text;
+    if (ui.clock.textContent !== info) ui.clock.textContent = info;
   }
 
   // ---------- 그리기 ----------
@@ -543,7 +594,7 @@
   function tick() {
     frame = requestAnimationFrame(tick);
     if (state.subs.length && state.pageKey !== pageKey()) {
-      unload("영상이 바뀌어 자막을 내렸습니다.");
+      unload(() => t("videoChanged"));
     }
     if (!state.video?.isConnected || area(state.video) === 0) state.video = findVideo();
 
@@ -594,10 +645,13 @@
       if (ui) browser.runtime.sendMessage({ type: "video-here", area: Number.MAX_SAFE_INTEGER });
       else if (video) browser.runtime.sendMessage({ type: "video-here", area: area(video) });
     } else if (msg.type === "toggle") {
-      if (!ui) buildUI();
+      if (!ui) {
+        buildUI();
+        browser.storage.local.get("language").then((saved) => saved.language && setLanguage(saved.language));
+      }
       ui.panel.hidden = !ui.panel.hidden;
       state.video = findVideo();
-      if (!ui.panel.hidden && !state.video) say("이 페이지에서 영상을 찾지 못했습니다.");
+      if (!ui.panel.hidden && !state.video) say(() => t("noVideo"));
       start();
     }
   });

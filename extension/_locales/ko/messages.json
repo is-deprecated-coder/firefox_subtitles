@@ -1,0 +1,11 @@
+{
+  "extensionName": {
+    "message": "내 자막 겹쳐보기"
+  },
+  "extensionDescription": {
+    "message": "내 컴퓨터의 SMI·SRT 자막을 웹 영상 위에 함께 보여줍니다. 영상과 사이트 자막은 추출하지 않습니다."
+  },
+  "actionTitle": {
+    "message": "자막 패널 열기/닫기"
+  }
+}

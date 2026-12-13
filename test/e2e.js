@@ -162,6 +162,9 @@ async function run(base, context) {
   const at = async (n) => JSON.parse(await value(context, box(n)));
 
   await go(base + "/?autotoggle");
+  // 아래 검사는 한국어 문구를 기준으로 한다. 시험용 Firefox의 언어와 상관없게 패널에서 고른다.
+  await until(context, `!!${root}`, "패널 생성");
+  await evaluate(context, change(".language", "ko"));
   await openSample(context);
   check("SMI 언어별 분리, 둘 다 켜짐", await value(context, items), "*한국어 · sample.smi, *English · sample.smi");
 
@@ -259,6 +262,24 @@ async function run(base, context) {
   const shot = await send("browsingContext.captureScreenshot", { context });
   fs.writeFileSync(path.join(os.tmpdir(), "subtitle-e2e.png"), Buffer.from(shot.data, "base64"));
 
+  // 언어 바꾸기: 이미 화면에 있는 문구까지 바뀌고, 자막과 설정은 그대로다.
+  const panelText = `${root}.querySelector('.panel').innerText + [...${root}.querySelectorAll('.panel [title]')].map(n => n.title).join(' ')`;
+  const hangul = `(${panelText}).replace(/한국어( \\(CP949\\))?|[^\\s·]*\\.(smi|srt)/g, '').match(/[가-힣]+/g)`;
+  await evaluate(context, change(".language", "en"));
+  await sleep(150);
+  check("영어로 바꾸면 한글 문구가 남지 않음", await value(context, `String(${hangul})`), "null");
+  check("영어 목록 이름", await value(context, items),
+    "*한국어 · sample.smi, English · sample.smi, All (as in file) · dual.srt, *한국어 · dual.srt, English · dual.srt, *日本語 · ja.srt");
+  check("영어 시각 안내", await value(context, `${root}.querySelector('.clock').textContent`), "Video 00:00:01 · No more subtitles");
+  check("언어를 바꿔도 자막은 그대로", await text(), "한글똠 | 안녕 | こんにちは");
+  check("영어 화면에서도 패널 밖으로 삐져나온 요소 없음", await value(context, `(() => { const p = ${root}.querySelector('.panel').getBoundingClientRect(); return [...${root}.querySelectorAll('.panel button, .panel select, .panel input, .panel .value, .panel .label')].every(e => e.getBoundingClientRect().right <= p.right - 5 && (!e.classList.contains('label') || e.scrollWidth <= e.clientWidth)); })()`), true);
+  await evaluate(context, toggle("English · sample.smi"));
+  check("영어 안내 메시지", await value(context, `${root}.querySelector('.message').textContent`), "Only 3 subtitles can be shown at once. Turn one off first.");
+  const english = await send("browsingContext.captureScreenshot", { context });
+  fs.writeFileSync(path.join(os.tmpdir(), "subtitle-en.png"), Buffer.from(english.data, "base64"));
+  await evaluate(context, change(".language", "ko"));
+  check("한국어로 되돌리면 안내 메시지도 바뀜", await value(context, `${root}.querySelector('.message').textContent`), "동시에 3개까지만 표시합니다. 다른 자막을 먼저 꺼 주세요.");
+
   // 파일 닫기
   await evaluate(context, `[...${root}.querySelectorAll('.item')].find(i => i.textContent.includes('dual.srt')).querySelector('button[title="이 파일 닫기"]').click()`);
   check("파일 닫기", await text(), "한글똠 | こんにちは");
@@ -300,6 +321,15 @@ async function run(base, context) {
   await seek(child, 1.5);
   check("다른 도메인 iframe 안의 영상", await value(child, shownText), "한글똠 | Hello/world");
   check("바깥 페이지에는 패널을 만들지 않음", await value(context, "!document.querySelector('#my-subtitle-overlay')"), true);
+
+  // 고른 언어는 다음에 연 페이지에도 남는다.
+  await go(base + "/?autotoggle");
+  await until(context, `!!${root}`, "패널 생성");
+  await evaluate(context, change(".language", "en"));
+  await sleep(300);
+  await go(base + "/?autotoggle&again");
+  await until(context, `${root}?.querySelector('.language').value === 'en'`, "언어 기억");
+  check("새 페이지에서도 고른 언어 유지", await value(context, `${root}.querySelector('.head span').textContent`), "My subtitles");
 }
 
 async function main() {

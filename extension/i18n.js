@@ -1,0 +1,116 @@
+// 패널에 나오는 문구. 언어는 패널에서 고른다.
+(function (root) {
+  "use strict";
+
+  const messages = {
+    ko: {
+      title: "내 자막",
+      language: "패널 언어",
+      close: "패널 닫기 (자막은 유지)",
+      open: "자막 파일 열기 (SRT·SMI)",
+      showSubtitles: "자막 표시",
+      sync: "싱크",
+      earlier: (sec) => `자막을 ${sec}초 당기기`,
+      later: (sec) => `자막을 ${sec}초 늦추기`,
+      resetSync: "싱크 초기화",
+      seconds: (value) => `${value}초`,
+      position: "위치",
+      bottom: "아래",
+      top: "위",
+      free: "직접 옮긴 위치",
+      resetPosition: "위치 초기화",
+      size: "크기",
+      smaller: "글자 작게",
+      larger: "글자 크게",
+      outline: "외곽선",
+      background: "배경",
+      encoding: "인코딩",
+      auto: "자동",
+      korean: "한국어 (CP949)",
+      japanese: "일본어 (Shift_JIS)",
+      chineseSimplified: "중국어 간체 (GB18030)",
+      chineseTraditional: "중국어 번체 (Big5)",
+      onScreen: "화면에 표시",
+      moveUp: "위로",
+      moveDown: "아래로",
+      closeFile: "이 파일 닫기",
+      lines: (n) => `${n}줄`,
+      all: "전체 (원본 그대로)",
+      latin: "로마자",
+      cyrillic: "키릴 문자",
+      arabic: "아랍 문자",
+      tooMany: (max) => `동시에 ${max}개까지만 표시합니다. 다른 자막을 먼저 꺼 주세요.`,
+      wrongType: (name) => `${name}: SRT 또는 SMI 파일만 열 수 있습니다.`,
+      tooBig: (name) => `${name}: 10MB가 넘는 파일은 열지 않습니다.`,
+      noVideo: "이 페이지에서 영상을 찾지 못했습니다.",
+      encodingUsed: (name) => `인코딩: ${name}`,
+      skipped: (n) => `읽지 못한 줄: ${n}`,
+      noCues: "자막을 찾지 못했습니다. 다른 인코딩의 파일인지 확인해 주세요.",
+      videoChanged: "영상이 바뀌어 자막을 내렸습니다.",
+      clockNext: (now, next) => `영상 ${now} · 다음 자막 ${next}`,
+      clockDone: (now) => `영상 ${now} · 남은 자막 없음`,
+      sparse: (n) => `선택한 자막이 ${n}줄뿐입니다. 일부 장면만 담은 자막일 수 있습니다.`,
+    },
+    en: {
+      title: "My subtitles",
+      language: "Panel language",
+      close: "Close panel (subtitles stay)",
+      open: "Open subtitle files (SRT, SMI)",
+      showSubtitles: "Show subtitles",
+      sync: "Sync",
+      earlier: (sec) => `Show subtitles ${sec} s earlier`,
+      later: (sec) => `Show subtitles ${sec} s later`,
+      resetSync: "Reset sync",
+      seconds: (value) => `${value}s`,
+      position: "Position",
+      bottom: "Bottom",
+      top: "Top",
+      free: "Moved by hand",
+      resetPosition: "Reset",
+      size: "Size",
+      smaller: "Smaller text",
+      larger: "Larger text",
+      outline: "Outline",
+      background: "Background",
+      encoding: "Encoding",
+      auto: "Auto",
+      korean: "Korean (CP949)",
+      japanese: "Japanese (Shift_JIS)",
+      chineseSimplified: "Chinese Simplified (GB18030)",
+      chineseTraditional: "Chinese Traditional (Big5)",
+      onScreen: "Show on screen",
+      moveUp: "Move up",
+      moveDown: "Move down",
+      closeFile: "Close this file",
+      lines: (n) => (n === 1 ? "1 line" : `${n} lines`),
+      all: "All (as in file)",
+      latin: "Latin script",
+      cyrillic: "Cyrillic script",
+      arabic: "Arabic script",
+      tooMany: (max) => `Only ${max} subtitles can be shown at once. Turn one off first.`,
+      wrongType: (name) => `${name}: only SRT or SMI files can be opened.`,
+      tooBig: (name) => `${name}: files over 10 MB are not opened.`,
+      noVideo: "No video found on this page.",
+      encodingUsed: (name) => `Encoding: ${name}`,
+      skipped: (n) => `Unreadable entries: ${n}`,
+      noCues: "No subtitles found. Check whether the file uses a different encoding.",
+      videoChanged: "The video changed, so the subtitles were unloaded.",
+      clockNext: (now, next) => `Video ${now} · Next subtitle ${next}`,
+      clockDone: (now) => `Video ${now} · No more subtitles`,
+      sparse: (n) => `The selected subtitle has only ${n} lines. It may cover only some scenes.`,
+    },
+  };
+
+  // 고른 적이 없으면 브라우저 언어를 따른다.
+  const pick = (saved, browserLanguage) =>
+    Object.hasOwn(messages, saved) ? saved : /^ko\b/i.test(browserLanguage || "") ? "ko" : "en";
+
+  function translate(lang, key, ...args) {
+    const message = messages[lang][key];
+    return typeof message === "function" ? message(...args) : message;
+  }
+
+  const api = { messages, pick, translate };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.SubtitleI18n = api;
+})(this);

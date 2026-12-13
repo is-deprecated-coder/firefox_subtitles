@@ -1,8 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "내 자막 겹쳐보기",
-  "version": "0.2.0",
-  "description": "내 컴퓨터의 SMI·SRT 자막을 웹 영상 위에 함께 보여줍니다. 영상과 사이트 자막은 추출하지 않습니다.",
+  "name": "__MSG_extensionName__",
+  "version": "0.3.0",
+  "description": "__MSG_extensionDescription__",
+  "default_locale": "en",
+  "permissions": ["storage"],
   "browser_specific_settings": {
     "gecko": {
       "id": "subtitle-overlay-00aadb7e@local",
@@ -11,7 +13,7 @@
     }
   },
   "icons": { "48": "icon.svg", "96": "icon.svg" },
-  "action": { "default_title": "자막 패널 열기/닫기", "default_icon": "icon.svg" },
+  "action": { "default_title": "__MSG_actionTitle__", "default_icon": "icon.svg" },
   "background": { "scripts": ["background.js"] },
   "content_scripts": [
     {
@@ -19,7 +21,7 @@
       "all_frames": true,
       "match_about_blank": true,
       "run_at": "document_idle",
-      "js": ["parser.js", "content.js"]
+      "js": ["parser.js", "i18n.js", "content.js"]
     }
   ]
 }

@@ -1,0 +1,11 @@
+{
+  "extensionName": {
+    "message": "My Subtitle Overlay"
+  },
+  "extensionDescription": {
+    "message": "Shows your own SMI and SRT subtitle files on top of web video. Never extracts video or site subtitles."
+  },
+  "actionTitle": {
+    "message": "Open/close the subtitle panel"
+  }
+}

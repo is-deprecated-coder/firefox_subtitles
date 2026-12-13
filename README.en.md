@@ -5,14 +5,14 @@
 Shows SMI and SRT subtitle files from your own computer on top of web video.
 Spec (Korean): https://claude.ai/artifact/K54yReXHxbYAdhj1fNruDf
 
-The extension's interface is in Korean only. Its name in Firefox is "내 자막 겹쳐보기".
+The panel is available in English and Korean.
 
 ## Absolute rules
 
 For personal use only. It never extracts video or a site's subtitles. It only displays your own subtitle files alongside the video.
 
 - From `<video>`, it reads only the playback time and state, and the on-screen size and position.
-- It requests no extension `permissions`. It has no code that makes network requests.
+- Its only extension permission is `storage`, used to remember the chosen panel language on this computer. It has no code that makes network requests.
 - No capture, recording, or `textTracks` reading code is added.
 
 ## Installation (temporary load)
@@ -20,11 +20,14 @@ For personal use only. It never extracts video or a site's subtitles. It only di
 1. Enter `about:debugging#/runtime/this-firefox` in the Firefox address bar.
 2. Click "Load Temporary Add-on…" and select `extension/manifest.json`.
 3. **Reload any video tabs that were already open.**
-4. Choose "내 자막 겹쳐보기" from the toolbar's extensions menu (puzzle icon). Pinning it is convenient.
+4. Choose "My Subtitle Overlay" from the toolbar's extensions menu (puzzle icon). Pinning it is convenient.
 
 A temporary add-on is removed when Firefox restarts, so repeat steps 1–3.
 
 ## Usage
+
+Choose the language (한국어/English) at the top of the panel. It follows the browser language at first, and your choice is remembered.
+The name and description in Firefox's add-on list follow the browser language, not the panel setting.
 
 Open subtitle files from the panel (you can select several), or drag and drop them onto the page while the panel is open.
 
@@ -40,12 +43,12 @@ A file with `Multi` or `Forced` in its name, or with very few lines, may contain
 
 ## Not yet available (next stages)
 
-Aligning to a line of dialogue, two-point correction, saved settings (everything starts over when the page is reloaded), and sync shortcuts.
+Aligning to a line of dialogue, two-point correction, saved subtitle settings (apart from the panel language, everything starts over when the page is reloaded), and sync shortcuts.
 Subtitles do not appear in the Picture-in-Picture window. If the panel is in the way in fullscreen, close it with `✕`.
 
 ## Verification
 
-    node --test test/parser.test.js   # parser
+    node --test test/*.test.js        # parser, messages
     node test/e2e.js                  # runs the installed Firefox headless
 
 Not covered by the automated checks, so verify by hand:
